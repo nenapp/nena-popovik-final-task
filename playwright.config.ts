@@ -13,30 +13,49 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./tests",
+  /* automationexercise.com is a shared public demo site and can be slow under load */
+  expect: { timeout: 10_000 },
+  /* Max time per test, including its afterEach cleanup (which can retry for up to 15 s) */
+  timeout: 60_000,
   /* Run tests in files in parallel */
   fullyParallel: true,
   /* Fail the build on CI if you accidentally left test.only in the source code. */
   forbidOnly: !!process.env.CI,
   /* Retry on CI only */
-  retries: process.env.CI ? 2 : 0,
+  retries: process.env.CI ? 2 : 1, // public demo site occasionally returns "heavy load (queue full)"
   /* Opt out of parallel tests on CI. */
-  workers: process.env.CI ? 1 : undefined,
+  workers: 1, // automationexercise.com rate-limits: parallel browsers get "heavy load (queue full)" pages
   /* Reporter to use. See https://playwright.dev/docs/test-reporters */
-  reporter: "html",
-  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
-  use: {
+  reporter: [
+    ["html"],
+    [
+      "allure-playwright",
+      {
+        resultsDir: "allure-results",
+      },
+    ],
+  ],
+  /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */ use: {
     /* Base URL to use in actions like `await page.goto('')`. */
-    // baseURL: 'http://localhost:3000',
 
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: "on-first-retry",
+    screenshot: "only-on-failure",
+    video: "retain-on-failure",
+    testIdAttribute: "data-qa",
   },
 
   /* Configure projects for major browsers */
   projects: [
     {
+      name: "automation-exercise",
+      use: { ...devices["Desktop Chrome"], baseURL: "https://automationexercise.com" },
+      testMatch: "**/finalTask.spec.ts",
+    },
+    {
       name: "chromium",
       use: { ...devices["Desktop Chrome"] },
+      testIgnore: "**/finalTask.spec.ts", // already run by the automation-exercise project
     },
 
     // {
